@@ -57,6 +57,8 @@ dependencies {
     implementation(libs.sodium) {
         exclude(module = "slf4j-api")
     }
+    // lazysodium declares JNA runtime-only, but its types extend JNA classes
+    compileOnly(libs.jna)
 
     testApi(libs.jupiter.api)
     testImplementation(libs.jupiter.engine)
