@@ -103,9 +103,9 @@ class ZitiChannel(parent: ServerChannel?, val peer: AsynchronousSocketChannel):
 
     override fun newUnsafe(): AbstractUnsafe = AsyncUnsafe()
 
-    override fun config(): ChannelConfig {
-        return DefaultChannelConfig(this)
-    }
+    private val config = DefaultChannelConfig(this)
+
+    override fun config(): ChannelConfig = config
 
     override fun localAddress0(): SocketAddress = peer.localAddress
 

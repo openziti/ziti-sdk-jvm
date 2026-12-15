@@ -387,7 +387,6 @@ internal class ZitiSocketChannel private constructor(internal val ctx: ZitiConte
                 t{"signaling EOF"}
                 receiveQueue.close()
                 deregister()
-                close()
             }
             ZitiProtocol.ContentType.Data -> {
                 t{"received data(${msg.body.size} bytes) for conn[$connId]"}
