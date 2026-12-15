@@ -31,5 +31,9 @@ interface ZitiConnection: Closeable {
     fun write(data: ByteArray) = runBlocking { send(data) }
     fun read(out: ByteArray, off: Int, len: Int): Int = runBlocking { receive(out, off, len) }
 
+    /**
+     * True once this connection was closed locally. After the far side closes it, the connection stays open until
+     * [close] so that [read] can return the data already received, then -1.
+     */
     fun isClosed(): Boolean
 }

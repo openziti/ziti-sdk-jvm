@@ -68,7 +68,9 @@ class ZitiServerChannel(val ch: AsynchronousServerSocketChannel, val bindings: M
         pipeline().fireChannelInactive()
     }
 
-    override fun config(): ChannelConfig = DefaultChannelConfig(this)
+    private val config = DefaultChannelConfig(this)
+
+    override fun config(): ChannelConfig = config
 
     override fun localAddress0(): SocketAddress? {
         return ch.localAddress
