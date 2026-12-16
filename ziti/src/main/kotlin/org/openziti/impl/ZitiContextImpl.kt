@@ -115,6 +115,9 @@ internal class ZitiContextImpl(internal val id: Identity, enabled: Boolean) : Zi
 
     private val connections = sortedMapOf<UInt, ZitiConnection>()
 
+    // declared before init: the coroutines started there use it
+    internal val channels = ConcurrentHashMap<String, Channel>()
+
     init {
         this._enabled = enabled
 
@@ -598,8 +601,6 @@ internal class ZitiContextImpl(internal val id: Identity, enabled: Boolean) : Zi
     }
 
     internal fun nextConnId() = connCounter.incrementAndGet().toUInt()
-
-    internal val channels = ConcurrentHashMap<String, Channel>()
 
     internal suspend fun getChannel(ns: Session): Channel {
         val ers = ns.edgeRouters
