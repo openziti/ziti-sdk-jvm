@@ -530,28 +530,21 @@ internal class ZitiContextImpl(internal val id: Identity, enabled: Boolean) : Zi
             } ?: false
         } ?: return null
 
-        val identity = service.interceptConfig()?.dialOptions
-            ?.get("identity")?.toString()?.run {
-                replace("\$dst_protocol", proto.name)
-                replace("\$dst_port", addr.port.toString())
+        val appData = DialData(
+            dstProtocol = proto,
+            dstHostname = targetAddr,
+            dstIp = targetIP?.hostAddress,
+            dstPort = addr.port.toString()
+        )
 
-                if (targetAddr != null) {
-                    replace("\$dst_hostname", targetAddr)
-                } else {
-                    replace("\$dst_ip", targetIP.toString())
-                }
-            }
+        val identity = service.interceptConfig()?.dialOptions
+            ?.get("identity")?.toString()?.let { resolveDialIdentity(it, appData) }
 
         return ZitiAddress.Dial(
             service = service.name,
             callerId = name(),
             identity = identity,
-            appData = DialData(
-                dstProtocol = proto,
-                dstHostname = targetAddr,
-                dstIp = targetIP?.hostAddress,
-                dstPort = addr.port.toString()
-            ))
+            appData = appData)
     }
 
     override fun getService(addr: InetSocketAddress): Service? {
@@ -819,3 +812,11 @@ internal class ZitiContextImpl(internal val id: Identity, enabled: Boolean) : Zi
 internal fun isTransientFailure(ex: Throwable): Boolean = generateSequence(ex) { it.cause }.any {
     it is IOException || (it is ZitiException && it.code == Errors.ControllerUnavailable)
 }
+
+// dialOptions.identity template: every variable with a value is replaced, as in the C tunneler
+internal fun resolveDialIdentity(template: String, data: DialData): String = listOf(
+    $$"$dst_protocol" to data.dstProtocol?.name?.lowercase(),
+    $$"$dst_hostname" to data.dstHostname,
+    $$"$dst_ip" to data.dstIp,
+    $$"$dst_port" to data.dstPort,
+).fold(template) { id, (variable, value) -> if (value != null) id.replace(variable, value) else id }
