@@ -135,7 +135,7 @@ internal class ZitiContextImpl(internal val id: Identity, enabled: Boolean) : Zi
             accessToken.filterNotNull().collectLatest { token ->
                 // routers may be slow to answer, don't hold up the controller update
                 channels.forEach { (_, channel) ->
-                    launch { channel.updateToken(token) }
+                    this@ZitiContextImpl.launch { channel.updateToken(token) }
                 }
 
                 // keep the cached session in sync: new/reconnecting channels send its token in hello
@@ -398,7 +398,7 @@ internal class ZitiContextImpl(internal val id: Identity, enabled: Boolean) : Zi
             val delaySeconds = token.expiration.toEpochSecond() - now.toEpochSecond()
             val delay = delaySeconds / 2 + Random.nextLong(delaySeconds / 6)
 
-            d {"[${name()}] ssleeping for $delay seconds" }
+            d {"[${name()}] sleeping for $delay seconds" }
             val reason = select {
                 onTimeout(delay.seconds) { "delay" }
                 forceAuthRefresh.onReceive { "forced refresh" }
@@ -554,9 +554,7 @@ internal class ZitiContextImpl(internal val id: Identity, enabled: Boolean) : Zi
         return getServiceForAddress(addr.hostString, addr.port)
     }
 
-    override fun getService(name: String): Service? {
-        return servicesByName.get(name)
-    }
+    override fun getService(name: String): Service? = servicesByName[name]
 
     override fun getService(name: String, timeout: Long): Service {
         return getService(name) ?: runCatching {
@@ -675,7 +673,7 @@ internal class ZitiContextImpl(internal val id: Identity, enabled: Boolean) : Zi
                     events.add(ZitiContext.ServiceEvent(s, ZitiContext.ServiceUpdate.ConfigurationChange))
                 }
             }
-            servicesById.put(s.id, s)
+            servicesById[s.id] = s
 
             val addresses = s.interceptConfig()?.addresses ?: emptySet()
             val oldAddresses = oldV?.interceptConfig()?.addresses ?: emptySet()
