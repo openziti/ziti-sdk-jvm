@@ -31,13 +31,13 @@ project.plugins.withType(MavenPublishPlugin).configureEach {
 
         pub.pom {
             name = project.getName()
-            url = "https://openziti.org"
+            url = "https://github.com/openziti/ziti-sdk-jvm"
             description = project.getProperty('description')
 
             licenses {
                 license {
                     name = "The Apache Software License, Version 2.0"
-                    url = "http://www.apache.org/licenses/LICENSE-2.0.txt"
+                    url = "https://www.apache.org/licenses/LICENSE-2.0.txt"
                     distribution = "repo"
                 }
             }
@@ -51,8 +51,8 @@ project.plugins.withType(MavenPublishPlugin).configureEach {
             }
 
             scm {
-                connection = "scm:git:https://github.com/openziti/ziti-jvm-sdk"
-                developerConnection = "scm:git:ssh://github.com/openziti/ziti-jvm-sdk.git"
+                connection = "scm:git:https://github.com/openziti/ziti-sdk-jvm.git"
+                developerConnection = "scm:git:ssh://git@github.com/openziti/ziti-sdk-jvm.git"
                 url = "https://github.com/openziti/ziti-sdk-jvm"
             }
         }
