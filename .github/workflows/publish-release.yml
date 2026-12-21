@@ -45,9 +45,9 @@ jobs:
           ORG_GRADLE_PROJECT_sonatypeUsername: ${{ secrets.SONATYPE_USERNAME }}
           ORG_GRADLE_PROJECT_sonatypePassword: ${{ secrets.SONATYPE_PASSWORD }}
         run: ./gradlew -i -S publishToSonatype closeAndReleaseSonatypeStagingRepository
-      # Attach the signed -full jars to the release. This must stay right after the publish step and run no Gradle
-      # build: every Gradle invocation rebuilds the jars (the manifest carries a Build-Timestamp), so the jars on disk
-      # are only the ones that were just signed and published until another build runs.
+      # Attach the signed -full jars to the release (they are not published to Maven Central). This must stay right
+      # after the publish step, which also signs them, and run no Gradle build: every Gradle invocation rebuilds the jars
+      # (the manifest carries a Build-Timestamp), so the jars on disk match their .asc only until another build runs.
       - name: Attach -full jars to GitHub release
         if: github.event_name == 'release'
         env:

@@ -16,6 +16,21 @@
 
 apply plugin: 'signing'
 
+// The -full (shadow) jars are not published to Maven Central: the release workflow attaches them, signed, to the
+// GitHub release instead. Shadow adds its variant to the java component, so take it out of the publication.
+project.plugins.withId('com.gradleup.shadow') {
+    components.java.withVariantsFromConfiguration(configurations.shadowRuntimeElements) { skip() }
+
+    if (rootProject.hasProperty('signingKey')) {
+        project.signing {
+            useInMemoryPgpKeys(findProperty("signingKey"), findProperty("signingPassword"))
+            sign tasks.shadowJar
+        }
+        // sign in the same build that publishes, so the .asc matches the jar the release step uploads
+        tasks.withType(PublishToMavenRepository).configureEach { dependsOn 'signShadowJar' }
+    }
+}
+
 project.plugins.withType(MavenPublishPlugin).configureEach {
     def pubExt = project.extensions.getByType(PublishingExtension)
     pubExt.publications.withType(MavenPublication).configureEach { pub ->
