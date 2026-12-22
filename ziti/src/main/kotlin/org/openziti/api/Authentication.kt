@@ -143,8 +143,12 @@ class InternalOIDC(val ep: String, ssl: SSLContext): ZitiAuthenticator, Logged b
     // sent as bytes: OkHttp would add "; charset=utf-8" to the content type of a String body
     private fun formBody(body: String): RequestBody = body.toByteArray().toRequestBody(FORM)
 
-    private fun Response.location(): String =
-        header("Location") ?: throw Exception("Unexpected response from ${request.url}: $code, no Location header")
+    private fun Response.location(): String {
+        header("Location")?.let { return it }
+        // e.g. the identity is disabled: the controller rejects the certificate login
+        if (code == HTTP_UNAUTHORIZED) throw ZitiAuthenticator.AuthException(msg = "login rejected by ${request.url.encodedPath}")
+        throw Exception("Unexpected response from ${request.url}: $code, no Location header")
+    }
 
     private suspend fun startAuth(authEndpoint: String, challenge: String, state: String): URI {
         d { "starting auth" }
