@@ -126,6 +126,18 @@ internal object ManagementHelper {
 
     internal fun getIdentity(id: String) = identityApi.detailIdentity(id).waitFor()
 
+    private fun identityId(name: String): String =
+        identityApi.listIdentities(1, 0, """name = "$name" """, null, null).waitFor().data.first().id!!
+
+    // durationMinutes = 0 disables until enableIdentity
+    internal fun disableIdentity(name: String) {
+        identityApi.disableIdentity(identityId(name), DisableParams().durationMinutes(0)).waitFor()
+    }
+
+    internal fun enableIdentity(name: String) {
+        identityApi.enableIdentity(identityId(name)).waitFor()
+    }
+
     internal fun listEdgeRouters(): List<EdgeRouterDetail> =
         erApi.listEdgeRouters(100, 0, null, null, null).waitFor().data ?: emptyList()
     /**

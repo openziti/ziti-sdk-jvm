@@ -73,7 +73,7 @@ internal class ZitiContextImpl(internal val id: Identity, enabled: Boolean) : Zi
         }
     }
 
-    private var refreshDelay = TimeUnit.MINUTES.toMillis(1)
+    @Volatile internal var refreshDelay = TimeUnit.MINUTES.toMillis(1)
 
     private val supervisor = SupervisorJob()
     override val coroutineContext: CoroutineContext
@@ -256,7 +256,13 @@ internal class ZitiContextImpl(internal val id: Identity, enabled: Boolean) : Zi
 
     fun start(): Job = launch {
         runCatching { runner() }
-            .onFailure { cancel("ziti context failed", it) }
+            .onFailure {
+                if (it is CancellationException) throw it
+                e(it) { "ziti context failed: ${it.message}" }
+                // nothing restarts the runner: don't leave the context looking Active
+                updateStatus(ZitiContext.Status.Unavailable(it))
+                cancel("ziti context failed", it)
+            }
     }
 
     private suspend fun runner() {
@@ -345,11 +351,20 @@ internal class ZitiContextImpl(internal val id: Identity, enabled: Boolean) : Zi
 
                 networkSessions.clear()
             } catch (ex: Exception) {
-                // the controller being unreachable must not end the context: retry the whole cycle
-                if (ex is CancellationException || !isTransientFailure(ex)) throw ex
-
-                w { "controller is not available, will retry: ${ex.message}" }
-                updateStatus(ZitiContext.Status.Unavailable(ex))
+                if (ex is CancellationException) throw ex
+                // neither an unreachable controller nor a rejected login (e.g. a disabled identity) ends the context:
+                // retry the whole cycle
+                when {
+                    isTransientFailure(ex) -> {
+                        w { "controller is not available, will retry: ${ex.message}" }
+                        updateStatus(ZitiContext.Status.Unavailable(ex))
+                    }
+                    ex is ZitiAuthenticator.AuthException -> {
+                        w { "not authorized, will retry: ${ex.message}" }
+                        updateStatus(ZitiContext.Status.NotAuthorized(ex))
+                    }
+                    else -> throw ex
+                }
                 delay(1.seconds + Random.nextLong(1000L shl min(failures++, 5)).milliseconds)
             }
         }
