@@ -37,7 +37,7 @@ The zdbc driver needs your ziti network identity to connect. There are three way
 1. A Ziti network and database: (https://github.com/openziti/ziti-sdk-jvm/blob/main/samples/jdbc-postgres/cheatsheet.md) 
 1. Squirrel-Sql client: (http://squirrel-sql.sourceforge.net/#installation)
 1. Postgresql JDBC driver: (https://search.maven.org/artifact/org.postgresql/postgresql)
-1. Ziti ZDBC wrapper full jar: (this project): (https://search.maven.org/search?q=g:org.openziti&a=ziti-jdbc&l:full)
+1. Ziti ZDBC wrapper full jar: (this project): `ziti-jdbc-<version>-full.jar` from the assets of a [release](https://github.com/openziti/ziti-sdk-jvm/releases)
 
 ## Step by Step
 1. Configure a ziti network and postgres database following the cheatsheet <https://github.com/openziti/ziti-sdk-jvm/blob/main/samples/jdbc-postgres/cheatsheet.md> 
