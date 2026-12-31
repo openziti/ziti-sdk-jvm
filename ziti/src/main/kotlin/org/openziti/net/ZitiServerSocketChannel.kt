@@ -426,12 +426,15 @@ internal class ZitiServerSocketChannel(val ctx: ZitiContextImpl):
                     child.setupCrypto(sessKeys)
                 } ?: child.setupCrypto(null)
 
+                // the caller may send its first message (crypto header) as soon as it sees DialSuccess:
+                // it would be dropped if the child was not registered yet
+                child.channel.complete(ch)
+                ch.registerReceiver(child.rtConnId, child)
+
                 runCatching {
                     ch.SendSynch(dialSuccess)
                 }.onSuccess {
                     child.state.set(ZitiSocketChannel.State.connected)
-                    ch.registerReceiver(child.rtConnId, child)
-                    child.channel.complete(ch)
                     child.startCrypto(ch)
                     child.local = localAddr
                     child.remote = ZitiAddress.Session("${binder.connId}", localAddr.service,
@@ -439,6 +442,7 @@ internal class ZitiServerSocketChannel(val ctx: ZitiContextImpl):
 
                     handler.completed(child, att)
                 }.onFailure { t ->
+                    ch.deregisterReceiver(child.rtConnId)
                     val err = t.message
                     handler.failed(IOException(err, t), att)
                 }
